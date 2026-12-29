@@ -53,7 +53,8 @@
       "components": [{ "type": "Model", "model": "station/track" },
                      { "type": "Track", "segments": [{ "straight": 600 }, { "arc": { "radius": 1204.1, "angle": 14 } }, { "straight": 2600 }], "visible": [250, 1500] }] },
     { "name": "Контактная сеть", "position": [5.15, 0, 10],
-      "components": [{ "type": "Model", "model": "station/catenary", "params": { "tracks": [-2.05, 2.05], "span": 50, "count": 7 } }] },
+      "components": [{ "type": "Model", "model": "station/catenary", "params": { "tracks": [-2.05, 2.05], "span": 50, "count": 25,
+        "segments": [{ "straight": 310 }, { "arc": { "radius": 1202.05, "angle": 14 } }, { "straight": 600 }] } }] },
 
     // ---------- низкая платформа с навесом ----------
     { "name": "Платформа", "position": [-2, 0, 10],

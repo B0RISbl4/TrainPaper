@@ -20,7 +20,7 @@ export function paintPlate(canvas, train) {
   const lines = [...from, ...to];
   const f = Math.min(66, 344 / (1.05 * lines.length + 1.925));
   const text = (str, x, y, size, weight, max, fill, align = "left") => {
-    g.font = `${weight} ${size}px "Exo 2", sans-serif`;
+    g.font = `${weight} ${size}px "RussianRail", sans-serif`;
     g.fillStyle = fill; g.textAlign = align;
     const w = g.measureText(str).width;
     g.save();

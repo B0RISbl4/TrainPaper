@@ -1,6 +1,8 @@
 // @ts-check
 // Демо-расписание, когда сервера нет: правдоподобные поезда вокруг текущего момента.
 
+import { city } from "./names.js";
+
 const ROUTES = [
   ["САНКТ-ПЕТЕРБУРГ-ГЛАВН.", "МОСКВА ОКТЯБРЬСКАЯ", "А"], ["МОСКВА ОКТЯБРЬСКАЯ", "МУРМАНСК", "А"],
   ["САНКТ-ПЕТЕРБУРГ-ГЛАВН.", "АДЛЕР", "А"], ["КИСЛОВОДСК", "САНКТ-ПЕТЕРБУРГ-ГЛАВН.", "С"],
@@ -23,6 +25,9 @@ export function demoBoard(station, now = Date.now()) {
   for (let k = -2; k <= 14; k++) {
     const slot = base + k, r = seeded(slot);
     const [from, to, letter] = ROUTES[Math.floor(r * ROUTES.length)];
+    // Замена конечного пункта на выбранную станцию не должна давать рейс в тот же город.
+    const origin = city(name) === city(from) ? to : from;
+    const destination = city(name) === city(to) ? from : to;
     const kind = ["departure", "arrival", "transit"][slot % 3 < 0 ? 0 : slot % 3];
     const time = Math.round((slot * SLOT + seeded(slot + .5) * 5 * 60000) / 60000) * 60;
     const delay = seeded(slot + .3) < .25 ? Math.round(seeded(slot + .7) * 15) + 2 : 0;
@@ -30,7 +35,8 @@ export function demoBoard(station, now = Date.now()) {
     const event = (t, late) => ({ plan: t, actual: null, expected: t + late * 60 });
     trains.push({
       id: `demo:${slot}`, kind, number, numberChange: null, numberLat: null, start: null,
-      from: kind === "departure" ? name : from, to: kind === "arrival" ? name : to,
+      from: kind === "departure" ? name : kind === "arrival" ? origin : from,
+      to: kind === "arrival" ? name : kind === "departure" ? destination : to,
       arrival: kind === "departure" ? null : event(time, delay),
       departure: kind === "arrival" ? null : event(time + (kind === "transit" ? 300 : 0), delay),
       platform: String(1 + Math.floor(r * 6)), track: String(2 + Math.floor(seeded(slot + .9) * 9)),

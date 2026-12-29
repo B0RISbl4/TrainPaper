@@ -440,14 +440,14 @@ function updateSign() {
 
 /* ---------- данные ---------- */
 
-/** @type {{info: any, shown: any, list: any[], board: any}} */
-const state = { info: null, shown: null, list: [], board: null };
+/** @type {{info: any, shown: any}} */
+const state = { info: null, shown: null };
 
 function updatePlate() {
   for (const g of plateGroups) drawPlate(g, state.shown?.train || null);
 }
 
-const updateInfo = (/** @type {number} */ now) => fillInfo(now, state.shown, state.list, state.info);
+const updateInfo = () => fillInfo(state.shown, state.info);
 
 /* ---------- движение и параллакс ---------- */
 
@@ -470,7 +470,7 @@ const showTrain = swapper({
     $("info").classList.add("swap");
     updatePlate();
     updateSign();
-    updateInfo(Date.now());
+    updateInfo();
     requestAnimationFrame(() => $("info").classList.remove("swap"));
   },
 });
@@ -496,8 +496,8 @@ function build() {
   L = layout();
   farLamps = [];
   for (const id of ["clouds", "far", "train", "near"]) $(id).setAttribute("viewBox", `-40 -40 ${L.W + 80} ${L.H + 80}`);
-  // облака не ставим под текст панели слева вверху (в портретной раскладке панель внизу)
-  const avoid = L.portrait ? [] : [{ x0: 0, y0: 0, x1: L.W * .03 + Math.min(L.W * .36, 560) + 30, y1: L.H * .5 }];
+  // Оставляем свободный фон под данными о поезде.
+  const avoid = [{ x0: 0, y0: 0, x1: L.portrait ? L.W : L.W * .46, y1: L.H * .4 }];
   cloudField = drawClouds($("clouds"), { W: L.W, H: L.H, horizon: L.horizon, count: 8, seed: 5, avoid });
   driftClouds(cloudField);
   drawFar();
@@ -532,15 +532,13 @@ app = startApp({
   },
   train(current, list, board, info, { changed, stationChanged }) {
     state.info = info;
-    state.list = list;
-    state.board = board;
     if (stationChanged) updateSign();
     if (changed || stationChanged || !state.shown) return showTrain(current);
     state.shown = current;                 // тот же поезд, обновились данные
     updatePlate();
     updateSign();
   },
-  tick(now) {
-    if (state.info) updateInfo(now);
+  tick() {
+    if (state.info) updateInfo();
   },
 });

@@ -102,13 +102,16 @@ function applyPlatform(/** @type {string | number} */ stationId, smooth = false)
 function feed(/** @type {any} */ current, first = false) {
   const quick = first || instant();
   for (const s of sources()) s.setBoard(current, { instant: quick });
-  for (const t of flatTrains()) t.show(current, { instant: quick });
+  for (const t of flatTrains()) {
+    const type = params.get("train") || catalog.typeFor(current?.train);
+    t.show(current, { instant: quick, sprites: catalog.types[type]?.sprites });
+  }
 }
 
 /** Панель с поездом (вид «Вагон»): показывает поезд, который сейчас на экране. */
-function refreshInfo(now = Date.now()) {
+function refreshInfo() {
   if (state.sceneId !== FLAT.id) return;
-  updateInfo(now, flatTrains()[0]?.shown ?? null, state.list, state.info);
+  updateInfo(flatTrains()[0]?.shown ?? null, state.info);
 }
 
 /** Загрузить сцену. Если на экране уже есть другая — прежний кадр растворяется в новом (engine.dissolve). */
@@ -181,7 +184,7 @@ app = startApp({
   },
   tick(/** @type {number} */ now) {
     for (const b of boards()) b.refresh(now, state.list, state.info);
-    refreshInfo(now);
+    refreshInfo();
   },
 });
 

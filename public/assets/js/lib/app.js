@@ -54,7 +54,7 @@ export function startApp(view) {
   const ui = createUI(document.getElementById("ui"), { view: view.name, extras: view.uiExtras || [], views: view.views || null });
   const source = new BoardSource();
   const info = { id: null, name: "", rzdName: "", lat: 55.75, lon: 37.62, utcOffset: 180, demo: false, stale: false };
-  let board = null, currentKey = undefined, pollTimer = 0, loadId = 0;
+  let board = null, currentKey = undefined, phase = "", pollTimer = 0, loadId = 0;
   let cycleStart = performance.now(), cycleBase = Date.now();
   // на сколько целых суток небо ушло от настоящего («сутки за минуту» прокручивает дни вперёд):
   // рассвет/день/закат/ночь берутся в тех сутках, что сейчас на небе, а не отматываются к сегодняшним
@@ -117,7 +117,8 @@ export function startApp(view) {
     const current = pickCurrent(trains, now, filter);
     const list = upcoming(trains, now, filter);
     const key = current ? current.train.id : null;
-    if (key !== currentKey || boardUpdated) {
+    if (key !== currentKey || phase !== current?.phase || boardUpdated) {
+      phase = current?.phase;
       const changed = key !== currentKey;
       currentKey = key;
       view.train(current, list, board, info, { changed, stationChanged });

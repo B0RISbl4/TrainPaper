@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>TrainPaper — живые обои с табло РЖД</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap">
+  <link rel="preload" href="assets/fonts/rail-bold.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <style>
     :root { --red: #e21a1a; --gray: #d4d5d8; --dark: #5f6368; --ink: #1d2026; --muted: #5b616b; --bg: #eef0f2; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: "Exo 2", "Segoe UI", sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: "RussianRail", "Segoe UI", sans-serif; }
     header { position: relative; overflow: hidden; padding: 56px 24px 64px; background: var(--gray); }
     header::before, header::after { content: ""; position: absolute; background: var(--red); }
     header::before { right: -6%; top: 0; width: 46%; height: 34%; border-bottom-right-radius: 120px; transform: skewX(-32deg); transform-origin: top; }
@@ -57,7 +56,7 @@
     <a class="card" href="platform/?view=2d">
       <div class="shot"><img src="assets/img/previews/flat.jpg" alt="Вид «Вагон»: хвостовой вагон РЖД сбоку днём" loading="lazy"><img class="night" src="assets/img/previews/flat-night.jpg" alt="" loading="lazy"></div>
       <div class="body"><span class="tag">Вид 1</span><h2>Вагон</h2>
-        <p>Плоская иллюстрация из спрайтов: хвост поезда в ливрее РЖД в углу, панель с поездом, контактная сеть, облака по погоде и много свободного неба.</p></div>
+        <p>Вид сбоку на поезд у края платформы. За путями видны лес и город. Вечером в домах и вагонах загорается свет.</p></div>
     </a>
     <a class="card" href="platform/?view=3d">
       <div class="shot"><img src="assets/img/previews/platform.jpg" alt="Вид «Платформа»: перспектива платформы с табло и вагоном" loading="lazy"><img class="night" src="assets/img/previews/platform-night.jpg" alt="" loading="lazy"></div>

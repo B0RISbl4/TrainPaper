@@ -21,6 +21,10 @@ import { TOON_FRAGMENT, TOON_VERTEX } from "./shaders.js";
  * @property {THREE.Texture} [map]       текстура
  * @property {number} [opacity]
  * @property {boolean} [transparent]
+ * @property {number} [alphaCutoff]   glTF MASK: ниже порога вырез, выше — сплошная поверхность
+ * @property {boolean} [translucentOnly]  пропустить плотные пиксели смешанного атласа
+ * @property {boolean} [opaque]        glTF OPAQUE: игнорировать альфа-канал
+ * @property {boolean} [unlit]         спрайт без освещения, с сохранением цвета текстуры
  * @property {THREE.Side} [side]
  * @property {boolean} [toon]            гладкое тело в две полосы тона
  * @property {boolean} [glass]           стекло
@@ -85,6 +89,13 @@ export class Materials {
       uGlassShade: { value: opts.glassShade ?? 0 },
     };
     if (opts.map) { defines.USE_MAP = ""; uniforms.uMap = { value: opts.map }; }
+    if (opts.translucentOnly) defines.TRANSLUCENT_ONLY = "";
+    if (opts.opaque) defines.OPAQUE_MAP = "";
+    if (opts.alphaCutoff != null) {
+      defines.MASK_MAP = "";
+      uniforms.uCutoff = { value: opts.alphaCutoff };
+    }
+    if (opts.unlit) defines.UNLIT = "";
     if (opts.toon) defines.TOON = "";
     if (opts.glass) defines.GLASS = "";
     if (opts.receive !== false && !opts.glass) defines.RECEIVE = "";
@@ -93,7 +104,7 @@ export class Materials {
     if (opts.nightOnly) defines.NIGHT_ONLY = "";
     if (opts.wet) defines.WET = "";
     if (opts.snow) defines.SNOW = "";
-    let transparent = !!opts.transparent || (opts.opacity ?? 1) < 1;
+    let transparent = !!opts.transparent || (!opts.opaque && opts.alphaCutoff == null && (opts.opacity ?? 1) < 1);
     const p = opts.pattern;
     if (p) {
       uniforms.uPatColor = { value: v3(p.color ?? "#000000") };
@@ -173,41 +184,62 @@ export class Materials {
    * Имя материала: «glass» — стекло, «night» + Emission — светится ночью, «slot:имя» — слот,
    * в который приложение подставит свою текстуру (например, маршрутную табличку).
    * @param {THREE.Object3D} root
-   * @param {{receive?: boolean, snow?: boolean, flat?: boolean}} [opts]
+   * @param {{receive?: boolean, snow?: boolean, flat?: boolean, doubleSided?: boolean, blendCutoff?: number}} [opts]
    */
-  stylize(root, { receive = true, snow = false, flat = true } = {}) {
+  stylize(root, { receive = true, snow = false, flat = false, doubleSided, blendCutoff } = {}) {
     const toSrgb = (/** @type {number} */ c) => (c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055);
-    const converted = new Map();
+
+    // Добавляем второй проход после обхода, чтобы не конвертировать его повторно.
+    const solids = new Map();
     root.traverse(obj => {
       const mesh = /** @type {THREE.Mesh} */ (obj);
       if (!mesh.isMesh) return;
       const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const out = list.map(src => {
-        if (converted.has(src)) return converted.get(src);
         const m = /** @type {THREE.MeshStandardMaterial} */ (src);
         const color = m.color ? [m.color.r, m.color.g, m.color.b].map(toSrgb) : [1, 1, 1];
         const map = m.map || undefined;
         if (map) { map.colorSpace = THREE.NoColorSpace; map.needsUpdate = true; }
         const emissive = m.emissive && m.emissiveIntensity && (m.emissive.r + m.emissive.g + m.emissive.b) > 0
           ? [m.emissive.r, m.emissive.g, m.emissive.b].map(c => toSrgb(c) * m.emissiveIntensity) : null;
-        const t = this.toon({
-          color, map, vertexColors: !!mesh.geometry.attributes.color, receive, snow,
-          transparent: m.transparent, opacity: m.opacity, side: m.side,
-          ...(emissive ? (/night|ноч/i.test(m.name) ? { emissiveNight: emissive } : { emissive }) : {}),
-          glass: /glass|стекл/i.test(m.name),
-        });
+        // Некоторые экспортёры помечают весь атлас как BLEND. Для таких моделей
+        // можно включить отсечение, сохранив полупрозрачность отдельных стёкол.
+        const glass = /glass|стекл/i.test(m.name);
+        const alphaCutoff = m.alphaTest > 0 ? m.alphaTest : m.transparent && !glass ? blendCutoff : undefined;
+        const variableAlpha = !!map || mesh.geometry.attributes.color?.itemSize === 4;
+        const transparent = m.transparent && alphaCutoff == null && (m.opacity < 1 || variableAlpha);
         const slot = /slot:([\w-]+)/i.exec(m.name)?.[1];
         if (slot) mesh.userData.slot = slot;
-        converted.set(src, t);
-        return t;
+        const options = {
+          color, map, vertexColors: !!mesh.geometry.attributes.color, receive, snow,
+          transparent, opacity: m.opacity, alphaCutoff, opaque: !transparent && alphaCutoff == null,
+          side: (doubleSided ?? !transparent) ? THREE.DoubleSide : m.side,
+          ...(emissive ? (/night|ноч/i.test(m.name) ? { emissiveNight: emissive } : { emissive }) : {}),
+          glass,
+        };
+        // Кузов и окна могут делить один BLEND-атлас. Плотная краска должна записать
+        // глубину ДО отрисовки стёкол, проводов и других прозрачных объектов.
+        if (transparent && !glass && !slot && m.opacity === 1 && !Array.isArray(mesh.material) && !mesh.isInstancedMesh) {
+          solids.set(mesh, this.toon({ ...options, transparent: false, alphaCutoff: .999,
+            side: doubleSided === false ? m.side : THREE.DoubleSide }));
+          return this.toon({ ...options, translucentOnly: true });
+        }
+        return this.toon(options);
       });
       mesh.material = Array.isArray(mesh.material) ? out : out[0];
-      // плоские грани: cel-стиль лучше смотрится гранями; «smooth» в имени объекта — оставить гладким
-      if (flat && mesh.geometry.index && !/smooth/i.test(mesh.name)) {
-        mesh.geometry = mesh.geometry.toNonIndexed();
+      // Сохраняем авторские нормали. Если NORMAL отсутствует, glTF требует плоских граней.
+      if (!mesh.geometry.attributes.normal || (flat && !/smooth/i.test(mesh.name))) {
+        if (mesh.geometry.index) mesh.geometry = mesh.geometry.toNonIndexed();
         mesh.geometry.computeVertexNormals();
       }
     });
+    for (const [mesh, material] of solids) {
+      const solid = new THREE.Mesh(mesh.geometry, material);
+      // Карта теней и карта высот используют сплошной overrideMaterial даже в вырезах.
+      solid.userData.noShadow = true;
+      solid.userData.noSurface = true;
+      mesh.add(solid);
+    }
     return root;
   }
 }

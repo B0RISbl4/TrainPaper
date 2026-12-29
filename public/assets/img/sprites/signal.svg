@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="609" height="1920" viewBox="0 0 609 1920">
+<defs>
+    <linearGradient id="mast">
+      <stop stop-color="#424957"/><stop offset=".27" stop-color="#a7adb3"/>
+      <stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#353c49"/>
+    </linearGradient>
+    <pattern id="grid" width="3" height="3" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r=".92" fill="#0c101a" opacity=".65"/>
+    </pattern>
+  </defs>
+  <g transform="scale(3)">
+    <!-- Откидная лестница, раскосы и ограждение площадки -->
+    <g stroke="#343d4c" stroke-width="3.6" fill="none" stroke-linejoin="round">
+      <path d="M13 160L69 494H92M35 157L86 489M13 160V49H91M35 157V49M13 85H89M13 122H89M16 161L89 224M36 160L85 198"/>
+      <path d="M18 183l22 -3M22 209l22 -3M26 235l22 -3M30 261l22 -3M34 287l22 -3M38 313l22 -3M42 339l22 -3M46 365l22 -3M50 391l22 -3M54 417l22 -3M58 443l22 -3M62 469l22 -3" stroke-width="2.8"/>
+    </g>
+    <path d="M8 155H121V163H8Z" fill="#303744"/>
+    <path d="M8 155H121" stroke="#9299a1" stroke-width="2"/>
+    <!-- Трубчатая мачта, хомуты, башмак и кабель -->
+    <rect x="83" y="1" width="15" height="632" rx="4" fill="url(#mast)"/>
+    <path d="M81 7H100M80 27H123M80 171H130M80 220H101M80 269H101M80 491H101" stroke="#343b49" stroke-width="6"/>
+    <path d="M100 169V338H89M117 129V199Q117 217 130 207V173" stroke="#282f3e" stroke-width="4" fill="none"/>
+    <path d="M68 640V631H74V598H107V631H114V640Z" fill="#414958"/>
+    <path d="M75 629L85 602V630M104 629L96 602V630" fill="#87919c"/>
+    <!-- Корпус, фоновый щит и три независимых козырька -->
+    <rect x="81" y="39" width="42" height="89" rx="8" fill="#343a48"/>
+    <rect x="101" y="24" width="50" height="118" rx="8" fill="#1c2230" stroke="#474f5c" stroke-width="2"/>
+    
+    <g transform="translate(126 52)">
+      <ellipse rx="13" ry="15" fill="#090d18" stroke="#525869" stroke-width="1.5"/>
+      <ellipse rx="9.8" ry="11.6" fill="#514526"/>
+      <ellipse rx="9.8" ry="11.6" fill="url(#grid)"/>
+      <path d="M-9 4Q-4 14 6 8Q0 15-7 9Z" fill="#fff5c3" opacity=".35"/>
+      <path d="M-12 -2Q-8 -18 5 -16L65 -23Q70 -22 67 -16L57 -7Q52 -4 12 3Q10 -12 0 -12Q-9 -12 -12 -2" fill="#101423"/>
+      <path d="M-11 -5Q-6 -19 6 -17L65 -23L59 -19L4 -14Q-5 -14 -11 -5" fill="#414c63"/>
+      <path d="M6 -12L66 -19L57 -8L13 1Z" fill="#080d19"/>
+    </g>
+    <g transform="translate(126 82)">
+      <ellipse rx="13" ry="15" fill="#090d18" stroke="#525869" stroke-width="1.5"/>
+      <ellipse rx="9.8" ry="11.6" fill="#174438"/>
+      <ellipse rx="9.8" ry="11.6" fill="url(#grid)"/>
+      <path d="M-9 4Q-4 14 6 8Q0 15-7 9Z" fill="#fff5c3" opacity=".35"/>
+      <path d="M-12 -2Q-8 -18 5 -16L65 -23Q70 -22 67 -16L57 -7Q52 -4 12 3Q10 -12 0 -12Q-9 -12 -12 -2" fill="#101423"/>
+      <path d="M-11 -5Q-6 -19 6 -17L65 -23L59 -19L4 -14Q-5 -14 -11 -5" fill="#414c63"/>
+      <path d="M6 -12L66 -19L57 -8L13 1Z" fill="#080d19"/>
+    </g>
+    <g transform="translate(126 112)">
+      <ellipse rx="13" ry="15" fill="#090d18" stroke="#525869" stroke-width="1.5"/>
+      <ellipse rx="9.8" ry="11.6" fill="#ff2511"/>
+      <ellipse rx="9.8" ry="11.6" fill="url(#grid)"/>
+      <path d="M-9 4Q-4 14 6 8Q0 15-7 9Z" fill="#fff5c3" opacity=".35"/>
+      <path d="M-12 -2Q-8 -18 5 -16L65 -23Q70 -22 67 -16L57 -7Q52 -4 12 3Q10 -12 0 -12Q-9 -12 -12 -2" fill="#101423"/>
+      <path d="M-11 -5Q-6 -19 6 -17L65 -23L59 -19L4 -14Q-5 -14 -11 -5" fill="#414c63"/>
+      <path d="M6 -12L66 -19L57 -8L13 1Z" fill="#080d19"/>
+    </g>
+  </g>
+</svg>

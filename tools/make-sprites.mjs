@@ -3,6 +3,8 @@
 // Вагон — по схеме окраски ФПК из assets/shared/livery/coach-shapes.js (та же, что у прежней SVG-иллюстрации),
 // цвета — дневные из assets/shared/materials.js: время суток спрайтам даёт свет движка.
 // Каждую картинку можно заменить своей (того же размера в метрах — он записан в sprites.json и в сцене scenes/flat.jsonc).
+import { makeStock } from "./flat-stock.mjs";
+import { makeLandscape } from "./flat-landscape.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,9 +56,10 @@ const strokeOf = (/** @type {string} */ cls) => STROKE[cls] || M[cls.replace(/^s
 /** Кузов вагона: всё, кроме света в окнах. Окна — стекло днём (отражение неба, шторки). */
 function coachBody(rear) {
   const shapes = coachShapes({ rear, index: rear ? 0 : 1 });
-  if (!rear || true) shapes.push(...bellowsShapes(CAR_L, PITCH));          // переход к следующему вагону
+  shapes.push(...bellowsShapes(CAR_L, PITCH));          // переход к следующему вагону
   let out = "", defs = "", clip = 0;
   for (const s of shapes) {
+    if (s.cls === "f-lampbox" || s.cls === "f-taillens") continue;
     if (s.pts && !s.kind) {
       const d = pathD(map(s.pts));
       if (OVERLAY[s.cls]) out += `<path d="${d}" fill="${OVERLAY[s.cls][0]}" opacity="${OVERLAY[s.cls][1]}"/>`;
@@ -78,8 +81,6 @@ function coachBody(rear) {
     } else if (s.kind === "doorWindow") {
       const d = pathD(map(s.pts));
       out += `<path d="${d}" fill="url(#gInterior)"/><path d="${d}" fill="url(#gReflect)" opacity=".7"/><path d="${d}" fill="none" stroke="${M.frame}" stroke-width="${n(.02 * P)}"/>`;
-    } else if (s.kind === "tail") {
-      out += `<circle cx="${n(X(s.u))}" cy="${n(Y(s.v))}" r="${n(.016 * P)}" fill="#ff5a3c"/>`;
     }
   }
   defs += `<linearGradient id="gInterior" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56606b"/><stop offset="1" stop-color="#3e464f"/></linearGradient>` +
@@ -359,21 +360,22 @@ save("coach-lights", coachW, coachH, coachLights(false), coachM, "свет в о
     `<rect x="${n(N6[0] - .05 * K)}" y="${n(N6[1] - .1 * K)}" width="${n(.14 * K)}" height="${n(.2 * K)}" fill="${steel}"/>`;      // 6 — нижний узел
   // 3 — подвесной изолятор на конце консоли и 7 — седло несущего троса
   const hang = onArm(3.15);
-  s += insulator([hang[0], hang[1] + .12 * K], [HT[0], HT[1] - .2 * K], 4, .13) + line([[HT[0], HT[1] - .2 * K], HT], .04) +
+  s += insulator(hang, [HT[0], HT[1] - .2 * K], 4, .13) + line([[HT[0], HT[1] - .2 * K], HT], .04) +
     `<circle cx="${n(HT[0])}" cy="${n(HT[1])}" r="${n(.06 * K)}" fill="${steel}"/>`;
   // 2 — фиксатор: хомут на консоли, 4 — фиксаторный изолятор, труба, изогнутая стойка к контактному проводу
   const clamp = onArm(.84), FY = 5.7 + slope * .84;
   s += `<circle cx="${n(clamp[0])}" cy="${n(clamp[1])}" r="${n(.07 * K)}" fill="${steel}"/>` +
-    insulator(pt(.98, FY), pt(1.5, FY), 5, .1) + line([pt(1.5, FY), pt(2.9, FY)], .045) +
+    insulator(clamp, pt(1.5, FY), 5, .1) + line([pt(1.5, FY), pt(2.9, FY)], .045) +
     line([pt(2.32, FY), pt(2.32, FY - .13), pt(2.74, FY - .13), KP], .04) +
     `<circle cx="${n(KP[0])}" cy="${n(KP[1])}" r="${n(.05 * K)}" fill="${steel}"/>` +
-    line([HT, pt(2.84, FY + .03)], .022);                                         // 8 — наклонная струна от троса к фиксатору
+    line([HT, pt(2.84, FY)], .022);                                         // 8 — наклонная струна от троса к фиксатору
   // --- провода: несущий трос (вершины дуги — у сёдел), контактный провод, струны ---
   const saddle = halfW(SUPPORT) + 3.15;               // седло — на столько правее оси стойки
   const messenger = (/** @type {number} */ dx) => SUPPORT - SAG * (1 - (1 - Math.abs(dx) / (W / 2)) ** 2);
   let d = "";
-  for (let i = 0; i <= 100; i++) {
-    const xm = W * i / 100, dx = ((xm - cx - saddle + W * 1.5) % W) - W / 2;
+  const nodes = [...Array.from({ length: 101 }, (_, i) => W * i / 100), cx + saddle].sort((a,b) => a-b);
+  for (const [i, xm] of nodes.entries()) {
+    const dx = ((xm - cx - saddle + W * 1.5) % W) - W / 2;
     d += `${i ? "L" : "M"}${n(x(xm))} ${n(y(messenger(dx)))}`;
   }
   s += `<path d="${d}" fill="none" stroke="${wire}" stroke-width="${n(.024 * K)}"/>` +
@@ -445,17 +447,11 @@ CLOUDS.forEach(([w, aspect, seed], index) => {
   const W = maxX - minX + 2 * pad, H = botY - topY + 2 * pad, ox = pad - minX, oy = pad - topY;
   const circle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ fill) =>
     `<circle cx="${n((x + ox) * K)}" cy="${n((y + oy) * K)}" r="${n(r * K)}" fill="${fill}"/>`;
-  // каждый клуб — круг тени и поверх него светлый круг, сдвинутый вверх и влево и обрезанный по клубу: сверху
-  // и слева клуб белый до самого края (без обводки), снизу справа остаётся серп тени. Верхние клубы рисуются
-  // поверх нижних, поэтому их тени ложатся мягкими дугами внутри облака; у нижнего ряда тень гуще.
-  let defs = "", s = "";
-  puffs.forEach(([x, y, r], i) => {
-    const low = y > -r0 * .65;
-    defs += `<clipPath id="p${i}"><circle cx="${n((x + ox) * K)}" cy="${n((y + oy) * K)}" r="${n(r * K)}"/></clipPath>`;
-    s += circle(x, y, r, low ? "#bfcde1" : "#d0dcec") +
-      `<circle cx="${n((x + ox - r * .1) * K)}" cy="${n((y + oy - r * .17) * K)}" r="${n(r * .97 * K)}" fill="#ffffff" clip-path="url(#p${i})"/>`;
-  });
-  s = `<defs>${defs}</defs>${s}`;
+  // Общая кромка света по всей гряде. Соседние клубы объединены в силуэт.
+  const layer = (dx, dy, scale, color) => puffs.map(([x, y, r]) => circle(x + dx*r, y + dy*r, r*scale, color)).join("");
+  const mask = puffs.map(([x,y,r]) => circle(x,y,r,"#fff")).join("");
+  const s = `<clipPath id="bank">${mask}</clipPath><g clip-path="url(#bank)">` +
+    layer(0,0,1,"#fff1dc") + layer(-.12,.2,.99,"#d4dbea") + layer(.06,.64,.96,"#a3b4d2") + "</g>";
   save(`cloud-${index + 1}`, W * K, H * K, s, [W, H], index < 3 ? "небольшое кучевое облако" : index < 6 ? "кучевое облако" : index === 6 ? "длинное низкое облако" : "тяжёлое облако (пасмурно, осадки)");
 });
 // перистые облака: тонкая изогнутая полоска с заострёнными концами
@@ -470,5 +466,7 @@ CLOUDS.forEach(([w, aspect, seed], index) => {
   save(`cloud-${CLOUDS.length + index + 1}`, W * K, H * K, s, [W, H], "перистое облако — тонкая полоска");
 });
 
+makeStock(save);
+makeLandscape(save, rng(78));
 writeFileSync(join(OUT, "sprites.json"), JSON.stringify(manifest, null, 1) + "\n");
 for (const [name, v] of Object.entries(manifest)) console.log(`${name.padEnd(20)} ${v.size.join(" × ")} м — ${v.note}`);

@@ -22,7 +22,7 @@ export function applyVisualFlags(object, { castShadow = true, surface = true } =
     if (!o.isMesh) return;
     const opaque = !o.material?.transparent && !o.userData.lines;
     if (castShadow && opaque && !o.userData.noShadow) o.layers.enable(SHADOW_LAYER); else o.layers.disable(SHADOW_LAYER);
-    if (surface && opaque) o.layers.enable(SURFACE_LAYER); else o.layers.disable(SURFACE_LAYER);
+    if (surface && opaque && !o.userData.noSurface) o.layers.enable(SURFACE_LAYER); else o.layers.disable(SURFACE_LAYER);
   });
   return object;
 }
@@ -200,12 +200,13 @@ export class Sprite extends VisualComponent {
     if (tex && !this.external) {
       tex.colorSpace = THREE.NoColorSpace;
       tex.anisotropy = 4;
-      if (p.repeat[0] !== 1 || p.repeat[1] !== 1) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      if (p.repeat[0] !== 1) tex.wrapS = THREE.RepeatWrapping;
+      if (p.repeat[1] !== 1) tex.wrapT = THREE.RepeatWrapping;
     }
     const lit = p.light !== "none";
-    const mat = this.engine.materials.create({ map: tex || undefined, color: lit ? p.color : [0, 0, 0], opacity: p.opacity, transparent: true, receive: false,
+    const mat = this.engine.materials.create({ map: tex || undefined, color: p.color, unlit: !lit, opacity: p.opacity, transparent: true, receive: false,
       side: THREE.DoubleSide, cardLight: p.light === "card", nightOnly: p.night, haze: p.haze, depthWrite: false,
-      litNight: [p.glowNight, p.glowNight, p.glowNight], emissive: lit ? undefined : p.color });
+      litNight: [p.glowNight, p.glowNight, p.glowNight] });
     const geometry = new THREE.PlaneGeometry(p.size[0], p.size[1]);
     geometry.translate((.5 - p.anchor[0]) * p.size[0], (.5 - p.anchor[1]) * p.size[1], 0);
     // повтор — координатами текстуры на плоскости (шейдер движка читает uv как есть)

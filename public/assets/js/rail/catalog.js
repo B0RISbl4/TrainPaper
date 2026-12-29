@@ -17,7 +17,7 @@ export class TrainCatalog {
   }
 
   constructor() {
-    /** @type {Record<string, {name?: string, consist: any[]}>} */
+    /** @type {Record<string, {name?: string, consist: any[], sprites?: Record<string, string>}>} */
     this.types = {};
     /** @type {Record<string, string>[]} */
     this.rules = [];

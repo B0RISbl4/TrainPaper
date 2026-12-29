@@ -1,7 +1,7 @@
 // @ts-check
 // Настройки обоев: станция, какие поезда показывать, время суток, погода, сцена и вид (3D или 2D) «Платформы».
 // Хранятся в браузере, параметры адреса (?station=1146&tod=night&weather=rain) важнее сохранённых.
-// Вид «Вагон» погоду и сцену не использует — они просто хранятся.
+// В виде «Вагон» выбор сцены влияет на автоматический выбор типа платформы.
 
 const KEY = "trainpaper:settings";
 const DEFAULTS = { station: 428, filter: "all", suburban: false, tod: "auto", time: 720, weather: "partly", scene: "auto", view: "3d", platform: "auto" };

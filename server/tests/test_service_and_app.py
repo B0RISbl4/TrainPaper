@@ -111,6 +111,7 @@ def server(tmp_path):
     (public / "assets").mkdir(parents=True)
     (public / "index.html").write_text("<h1>ok</h1>", encoding="utf-8")
     (public / "assets" / "app.js").write_text("export {}", encoding="utf-8")
+    (public / "assets" / "rail.otf").write_bytes(b"OTTO")
     (public / ".secret").write_text("no", encoding="utf-8")
     (tmp_path / "outside.txt").write_text("no", encoding="utf-8")
     httpd = make_server("127.0.0.1", 0, make_service(), public)
@@ -132,6 +133,7 @@ def get(url):
 def test_static_and_api(server):
     status, ctype, body = get(server + "/assets/app.js")
     assert status == 200 and ctype.startswith("text/javascript")
+    assert get(server + "/assets/rail.otf") == (200, "font/otf", b"OTTO")
     status, _, body = get(server + "/api/board?station=1146")
     assert status == 200 and json.loads(body)["station"]["id"] == 1146
     status, _, body = get(server + "/api/board?station=abc")

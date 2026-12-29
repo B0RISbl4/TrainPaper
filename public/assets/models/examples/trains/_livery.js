@@ -74,7 +74,7 @@ export function paintFpk(canvas) {
       g.stroke();
     } else if (s.kind === "text") {
       g.fillStyle = color(s.cls?.slice(2) || "print");
-      g.font = `700 ${Math.round(s.size * H)}px "Exo 2", sans-serif`;
+      g.font = `700 ${Math.round(s.size * H)}px "RussianRail", sans-serif`;
       g.textAlign = "center";
       g.fillText(s.text, X(s.u), Y(s.v));
       g.textAlign = "left";

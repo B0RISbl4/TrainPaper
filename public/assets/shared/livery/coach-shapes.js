@@ -94,9 +94,9 @@ export function coachShapes({ L = CAR_L, rear = false, index = 0 } = {}) {
     // закрытый переход на хвосте и хвостовой сигнал
     S.push({ cls: "f-bellows", pts: roundRect(-.07, .05, 0, .9, [.015, 0, 0, .015], 3) });
     for (let u = -.06; u < 0; u += .018) S.push({ cls: "s-fold-v", line: [[u, .07], [u, .88]], w: .007 });
-    S.push({ cls: "f-lampbox", pts: roundRect(-.035, -.04, 0, .05, .008, 3) });
-    S.push({ cls: "f-taillens", pts: rect(-.035, -.02, -.024, .035) });
-    S.push({ kind: "tail", u: -.035, v: .005 });
+    S.push({ cls: "f-lampbox", pts: roundRect(-.055, .18, .005, .27, .008, 3) });
+    S.push({ cls: "f-taillens", pts: rect(-.05, .2, -.024, .255) });
+    S.push({ kind: "tail", u: -.035, v: .225 });
   }
   return S;
 }

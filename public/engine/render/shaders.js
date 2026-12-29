@@ -204,6 +204,9 @@ export const LIGHTING = /* glsl */`
 export const TOON_VERTEX = /* glsl */`
   varying vec3 vWorld;
   varying vec3 vNormal;
+  #ifdef USE_COLOR_ALPHA
+    varying float vAlpha;
+  #endif
   varying vec3 vColor;
   varying vec2 vUv;
   void main(){
@@ -211,13 +214,17 @@ export const TOON_VERTEX = /* glsl */`
     vec3 n = normal;
     #ifdef USE_INSTANCING
       p = instanceMatrix * p;
-      n = mat3(instanceMatrix) * n;
+      n = transpose(inverse(mat3(instanceMatrix))) * n;
     #endif
     vec4 w = modelMatrix * p;
     vWorld = w.xyz;
-    vNormal = normalize(mat3(modelMatrix) * n);
+    // normalMatrix уже содержит обратную транспонированную modelView.
+    vNormal = normalize(transpose(mat3(viewMatrix)) * normalMatrix * n);
     vColor = vec3(1.0);
-    #ifdef USE_COLOR
+    #ifdef USE_COLOR_ALPHA
+      vColor = color.rgb;
+      vAlpha = color.a;
+    #elif defined(USE_COLOR)
       vColor = color;
     #endif
     #ifdef USE_INSTANCING_COLOR
@@ -241,6 +248,9 @@ export const TOON_FRAGMENT = /* glsl */`
   ${LIGHTING}
   uniform vec3 uColor;
   uniform float uOpacity;
+  #ifdef MASK_MAP
+    uniform float uCutoff;
+  #endif
   uniform float uExtra;
   uniform float uHaze;
   uniform vec3 uEmissive;
@@ -256,16 +266,31 @@ export const TOON_FRAGMENT = /* glsl */`
   #endif
   varying vec3 vWorld;
   varying vec3 vNormal;
+  #ifdef USE_COLOR_ALPHA
+    varying float vAlpha;
+  #endif
   varying vec3 vColor;
   varying vec2 vUv;
 
   void main(){
     vec3 base = uColor * vColor;
     float alpha = uOpacity;
+    #ifdef USE_COLOR_ALPHA
+      alpha *= vAlpha;
+    #endif
     #ifdef USE_MAP
       vec4 tex = texture2D(uMap, vUv);
       base *= tex.rgb;
       alpha *= tex.a;
+    #endif
+    #ifdef TRANSLUCENT_ONLY
+      if (alpha >= .999 || alpha <= 0.0) discard;
+    #endif
+    #ifdef MASK_MAP
+      if (alpha < uCutoff) discard;
+      alpha = 1.0;
+    #elif defined(OPAQUE_MAP)
+      alpha = 1.0;
     #endif
 
     #ifdef PAT_TILES
@@ -327,7 +352,11 @@ export const TOON_FRAGMENT = /* glsl */`
         base = mix(base, vec3(.93, .95, .97), cover);
       }
     #endif
-    vec3 col = base * softCeiling(k);
+    #ifdef UNLIT
+      vec3 col = base;
+    #else
+      vec3 col = base * softCeiling(k);
+    #endif
     #ifdef WET
       // мокрая поверхность темнее и под скользящим взглядом отражает небо (в сухую погоду расчёт пропускается)
       if (uWet > 0.0) {

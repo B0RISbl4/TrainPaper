@@ -49,7 +49,7 @@ export const fpkCoach = {
   meta: {
     length: FPK_SPEC.length, gap: .64,
     gangway: { half: .75, y: [1.2, 3.85] },
-    tailLights: [[-1.15, 1.05], [1.15, 1.05]],      // хвостовые огни у торца z = 0 (x, y)
+    tailLights: [[-1.18, 3.18], [-1.18, 1.65]],      // хвостовые огни у торца z = 0 (x, y)
     windowSpill: FPK_SPEC.windows.slice(0, 13).map(w => [w.z0, w.z1]),
   },
   build: (p, kit) => buildCoach(FPK_SPEC, kit),
@@ -89,7 +89,7 @@ function paintDouble(canvas) {
     g.beginPath(); g.roundRect(X(w.z0), Y(w.y1), X(w.z1) - X(w.z0), Y(w.y0) - Y(w.y1), (w.r ?? .1) * ppm); g.stroke();
   }
   g.fillStyle = MATERIALS.print;
-  g.font = `700 ${Math.round(ppm * .2)}px "Exo 2", sans-serif`;
+  g.font = `700 ${Math.round(ppm * .2)}px "RussianRail", sans-serif`;
   g.textAlign = "center";
   g.fillText("ФПК", X(12.7), Y(2.75));
   drawLogo(g, X(12.25), Y(3.15), ppm * .38, MATERIALS.red);
@@ -130,7 +130,7 @@ export const fpkDouble = {
   meta: {
     length: DD.L, gap: .64,
     gangway: { half: .75, y: [1.0, 4.2] },
-    tailLights: [[-1.15, .9], [1.15, .9]],
+    tailLights: [[-1.18, 3.18], [-1.18, 1.65]],
     windowSpill: ddWindows.filter(w => w.y0 < 2).map(w => [w.z0, w.z1]),
   },
   build: (p, kit) => buildCoach(DOUBLE_SPEC, kit),

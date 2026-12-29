@@ -99,7 +99,7 @@ export class AssetManager {
         const extra = this.manifest.models?.[id] || {};
         let def;
         if (MODEL_EXT.test(url)) {
-          def = { name: id, params: {}, meta: extra.meta || {}, gltf: url, scale: extra.scale ?? 1 };
+          def = { name: id, params: {}, meta: extra.meta || {}, gltf: url, scale: extra.scale ?? 1, style: extra.style };
         } else {
           const mod = await import(url);
           def = mod.default;
@@ -154,7 +154,7 @@ export class AssetManager {
     if (def.gltf) {
       if (!this.gltfLoader) this.gltfLoader = import("three/addons/loaders/GLTFLoader.js").then(m => new m.GLTFLoader());
       const gltf = await (await this.gltfLoader).loadAsync(def.gltf);
-      const root = this.engine.materials.stylize(gltf.scene, {});
+      const root = this.engine.materials.stylize(gltf.scene, def.style);
       if (def.scale !== 1) root.scale.setScalar(def.scale);
       return root;
     }

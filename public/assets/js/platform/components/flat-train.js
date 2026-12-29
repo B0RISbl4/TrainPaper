@@ -11,6 +11,7 @@
 // Приложение вызывает show(элемент табло) при каждой смене поезда; событие "flatTrain" движка — когда поезд сменился
 // на экране (прежний уже уехал): по нему обновляется панель с информацией.
 // @ts-check
+import * as THREE from "three";
 import { Component } from "../../../../engine/index.js";
 import { Plate } from "../plate.js";
 
@@ -32,12 +33,22 @@ export class FlatTrain extends Component {
   /** @type {any} следующий поезд в очереди (undefined — очереди нет) */
   pending = undefined;
   instant = false;
+  first = true;
   /** @type {Plate | null} */
   plateTexture = null;
   home = [0, 0, 0];
+  /** @type {Map<string, Promise<THREE.Texture>>} */
+  textures = new Map();
+  /** @type {{role: string, sprite: any}[]} */
+  layers = [];
 
   start() {
     this.home = this.object3D.position.toArray();
+    for (const child of this.gameObject.children) {
+      const role = child.tags.find(t => t.startsWith("sprite:"))?.slice(7);
+      const sprite = child.getComponent("Sprite");
+      if (role && sprite) this.layers.push({ role, sprite });
+    }
     this.plateTexture = new Plate();
     /** @type {any} */ (this.props.plate)?.getComponent("Sprite")?.setTexture(this.plateTexture.texture);
     this.#place(0, false);
@@ -45,13 +56,36 @@ export class FlatTrain extends Component {
 
   onDestroy() {
     this.plateTexture?.dispose();
+    for (const task of this.textures.values()) task.then(t => t?.dispose());
+    this.textures.clear();
+  }
+
+  /** Загружаем до смены, чтобы ночные окна и кузов менялись одним кадром. */
+  async #prepare(sprites) {
+    return Promise.all(this.layers.map(async ({ role, sprite }) => {
+      // Возврат к штатной ливрее после замены тоже ждёт загрузки текстуры.
+      const file = sprites[role] || (sprite.external && sprite.props.texture);
+      if (!file) return { sprite, texture: null };
+      if (!this.textures.has(file)) {
+        const assets = this.engine.assets;
+        const task = new THREE.TextureLoader().loadAsync(assets.url(file)).then(texture => {
+          texture.anisotropy = 4;
+          return texture;
+        }).catch(() => {
+          assets.report("sprite:" + file, "Не загрузился спрайт " + file);
+          return null;
+        });
+        this.textures.set(file, task);
+      }
+      return { sprite, texture: await this.textures.get(file) };
+    }));
   }
 
   /**
    * Показать поезд (элемент табло или null — поездов нет). instant — без движения (первая загрузка, скрытая вкладка).
-   * @param {any} item @param {{instant?: boolean}} [o]
+   * @param {any} item @param {{instant?: boolean, sprites?: Record<string, string>}} [o]
    */
-  show(item, { instant = false } = {}) {
+  show(item, { instant = false, sprites = {} } = {}) {
     // тот же поезд, обновились данные (время, опоздание) — только табличка
     if (item && this.shown && item.train.id === this.shown.train.id && this.pending === undefined) {
       this.shown = item;
@@ -59,7 +93,7 @@ export class FlatTrain extends Component {
       this.invalidate();
       return;
     }
-    this.pending = item ?? null;
+    this.pending = { item: item ?? null, sprites };
     this.instant = instant;
     this.#run().catch(error => { if (error?.name !== "CancelledError") console.error("FlatTrain:", error); });
   }
@@ -69,14 +103,24 @@ export class FlatTrain extends Component {
     this.busy = true;
     try {
       while (this.pending !== undefined) {
-        const next = this.pending, quick = this.instant || this.engine.options.animate === false;
+        const { item: next, sprites } = this.pending;
+        const quick = this.first || this.instant || this.engine.options.animate === false;
         this.pending = undefined;
         const p = this.props;
+        const ready = next ? this.#prepare(sprites) : null;
         if (this.present && !quick) await this.#move(0, p.depart, p.departTime, "inCubic");
+        const layers = await ready;
+        if (this.destroyed) return;
+        this.#place(0, false);
+        if (this.pending !== undefined) continue;
+        for (const { sprite, texture } of layers || []) {
+          if (texture !== sprite.external) sprite.setTexture(texture);
+        }
         this.shown = next;
         this.plateTexture?.set(next?.train ?? null);
         this.engine.events.emit("flatTrain", { source: this, item: next });
-        if (!next) { this.#place(0, false); continue; }
+        if (!next) continue;
+        this.first = false;
         if (quick) this.#place(0, true);
         else await this.#move(-p.arrive, 0, p.arriveTime, "outQuad");
       }

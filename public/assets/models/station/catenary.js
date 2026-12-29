@@ -3,6 +3,8 @@
 // и контактный провод с зигзагом над каждым путём. Детальная версия по чертежу КС-160 —
 // examples/catenary.js (включается в index.jsonc).
 // Начало координат — линия опор у земли, первая опора в z = 0, дальше — в сторону −z.
+import { suspension } from "./wires.js";
+
 export default {
   name: "Контактная сеть",
   params: {
@@ -35,24 +37,8 @@ export default {
       }
     }
     // провода: несущий трос провисает в пролёте, контактный — зигзаг ±0,3 м, струны между ними
-    const starts = [p.back, ...zs];
-    for (const x of p.tracks) {
-      const car = [], con = [];
-      for (let k = 0; k < starts.length - 1; k++) {
-        const a = starts[k], b = starts[k + 1], zig = k % 2 ? .3 : -.3;
-        for (let n = 0; n < 12; n++) {
-          const st = n / 12, z = a + (b - a) * st;
-          car.push([x, carrier - p.sag * 4 * st * (1 - st), z]);
-          con.push([x + zig * (1 - 2 * st), p.contact, z]);
-        }
-        for (let n = 1; n < 9; n++) {
-          const st = n / 9, z = a + (b - a) * st;
-          L.add([x, carrier - p.sag * 4 * st * (1 - st), z], [x + zig * (1 - 2 * st), p.contact, z], .006, "wire");
-        }
-      }
-      L.line(car, .015, "wire");
-      L.line(con, .014, "wire");
-    }
+    const masts = zs.map((z, i) => ({ z, i }));
+    for (const x of p.tracks) suspension(L, masts, x, i => i % 2 ? .3 : -.3, p);
     g.add(L.build());
     return g;
   },

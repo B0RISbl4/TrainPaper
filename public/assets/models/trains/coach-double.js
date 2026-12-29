@@ -11,7 +11,7 @@ export default {
   meta: {
     length: L, gap: .64,
     gangway: { half: .75, y: [1.0, 4.2] },
-    tailLights: [[-1.15, .9], [1.15, .9]],
+    tailLights: [[-1.18, 3.18], [-1.18, 1.65]],
     windowSpill: ROW,
   },
   build(p, kit) {

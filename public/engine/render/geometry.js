@@ -232,10 +232,20 @@ export class Batch {
     this.parts = [];
   }
 
-  /** Любая геометрия цвета color (имя или [r,g,b]); matrix — необязательное преобразование. */
+  /** Любая геометрия цвета color (имя или [r,g,b]).
+   * @param {THREE.BufferGeometry} geometry
+   * @param {string|number[]} color
+   * @param {THREE.Matrix4|null} [matrix] необязательное преобразование
+   */
   add(geometry, color, matrix = null) {
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    if (matrix) g.applyMatrix4(matrix);
+    if (matrix) {
+      g.applyMatrix4(matrix);
+      // После запекания отражения в вершины Three уже не видит знак масштаба.
+      if (matrix.determinant() < 0) {
+        for (let i = 0; i < g.attributes.position.count; i += 3) flipTriangle(g, i);
+      }
+    }
     if (!g.attributes.normal) g.computeVertexNormals();
     this.parts.push(paint(g, color, this.palette));
     return this;

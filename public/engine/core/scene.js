@@ -266,7 +266,9 @@ export class Scene {
         for (const child of o.children) {
           if (child.userData.gameObject) continue;            // это другой объект — у него своя очередь
           const mesh = /** @type {THREE.Mesh} */ (child);
-          if (mesh.isMesh && !(/** @type {any} */ (mesh).isInstancedMesh) && mesh.visible && !mesh.userData.noBatch && !Array.isArray(mesh.material)) {
+          if (mesh.isMesh && !(/** @type {any} */ (mesh).isInstancedMesh) && mesh.visible && !mesh.userData.noBatch && !Array.isArray(mesh.material)
+              // У экземпляров общий порядок обхода граней. Зеркальные меши Three разворачивает только при отдельном выводе.
+              && mesh.matrixWorld.determinant() > 0 && !mesh.material.transparent) {
             const key = `${mesh.geometry.uuid}|${/** @type {THREE.Material} */ (mesh.material).uuid}|${mesh.layers.mask}|${mesh.renderOrder}`;
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key)?.push(mesh);

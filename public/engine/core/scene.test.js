@@ -128,3 +128,16 @@ test("setActive у неподвижного объекта пересобира�
   scene.flush();
   assert.equal(batch()?.count, 3);
 });
+
+test("зеркальные меши рисуются отдельно от обычных экземпляров", async () => {
+  const { engine, scene } = setup();
+  engine.options = {};
+  await scene.load({ objects: [{ name: "A" }] });
+  const a = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.ShaderMaterial());
+  const mirror = a.clone();
+  mirror.scale.x = -1;
+  scene.find("A")?.object3D.add(a, a.clone(), mirror);
+  scene.rebatch();
+  assert.equal(/** @type {THREE.InstancedMesh} */ (scene.batches.children[0]).count, 2);
+  assert.equal(mirror.visible, true);
+});

@@ -8,6 +8,8 @@
 // rules — какой состав показать: первое подходящее правило. Поля правила (кроме use и note) — регулярные
 //   выражения по полям поезда из табло: number ("119А"), from, to, type (long | suburban | other), kind
 //   (arrival | departure | transit). default — если ни одно не подошло.
+// sprites — замены спрайтов вида «Вагон» по меткам sprite:… в flat.jsonc.
+// Пути от assets/, неуказанные слои остаются как в сцене.
 // Сцена может добавить свои правила: компонент RzdBoard, свойство rules.
 {
   "types": {
@@ -17,10 +19,28 @@
     },
     "fpk-double": {
       "name": "Двухэтажный",
+      "sprites": {
+        "tail": "img/sprites/double.svg", "coach": "img/sprites/double.svg",
+        "tailLights": "img/sprites/double-lights.svg", "coachLights": "img/sprites/double-lights.svg"
+      },
       "consist": ["trains/loco-ep", { "model": "trains/coach-double", "repeat": 6 }]
     },
     "emu-fast": {
-      "name": "Скоростной электропоезд",
+      "name": "ЭД4М",
+      "sprites": {
+        "tail": "img/sprites/emu-tail.svg", "tailLights": "img/sprites/emu-tail-lights.svg",
+        "coach": "img/sprites/emu.svg", "coachLights": "img/sprites/emu-lights.svg",
+        "head": "img/sprites/emu-head.svg"
+      },
+      "consist": ["trains/emu-head", { "model": "trains/emu-middle", "repeat": 3 }, "trains/emu-head:flip"]
+    },
+    "emu-ep2d": {
+      "name": "ЭП2Д",
+      "sprites": {
+        "tail": "img/sprites/ep2d-tail.svg", "tailLights": "img/sprites/ep2d-tail-lights.svg",
+        "coach": "img/sprites/ep2d.svg", "coachLights": "img/sprites/ep2d-lights.svg",
+        "head": "img/sprites/ep2d-head.svg"
+      },
       "consist": ["trains/emu-head", { "model": "trains/emu-middle", "repeat": 3 }, "trains/emu-head:flip"]
     },
     "freight": {
@@ -34,9 +54,13 @@
 
   "rules": [
     // двухэтажные — пример по памяти (5/6, 23/24, 103/104): сверьте с актуальным расписанием
-    { "number": "^(00[56]|02[34]|10[34])\\D", "use": "fpk-double" },
+    { "number": "^(00[56]|02[34]|10[34])(?:\\D|$)", "use": "fpk-double" },
+    // Художественная привязка серий по номеру, точные рейсы можно указать выше.
+    { "number": "^67[0-9]{2}([^0-9]|$)", "use": "emu-ep2d" },
+    { "number": "^6[0-9]{3}([^0-9]|$)", "use": "emu-fast" },
+    { "number": "^7[0-9]{3}([^0-9]|$)", "type": "^suburban$", "use": "emu-ep2d" },
     // 7xx — скоростные дневные, 8xx — скоростные пригородные
-    { "number": "^[78]\\d\\d", "use": "emu-fast" },
+    { "number": "^[78]\\d\\d(?:\\D|$)", "use": "emu-fast" },
     { "type": "^suburban$", "use": "emu-fast" }
   ],
 

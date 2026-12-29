@@ -16,6 +16,7 @@ MIME_TYPES = {
     ".json": "application/json; charset=utf-8",
     ".jsonc": "application/json; charset=utf-8",   # сцены и префабы (JSON с комментариями)
     ".svg": "image/svg+xml",
+    ".otf": "font/otf",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
