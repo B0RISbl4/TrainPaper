@@ -225,6 +225,7 @@ export class TrainManager extends Component {
     e.train = go.getComponent("Train");
     e.motion = go.getComponent("TrainMotion");
     await e.train.ready;
+    if (this.trains.get(e.id) !== e || this.destroyed) return;
     this.gameObject.emit("trainSpawned", e);
     this.engine.events.emit("trainSpawned", e);
     const plan = this.#plan(spec, e.train.length);

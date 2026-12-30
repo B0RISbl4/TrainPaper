@@ -32,6 +32,8 @@ export class RzdBoard extends Component {
 
   /** @type {any} элемент табло, чей поезд сейчас у платформы (или подходит) */
   shown = null;
+  /** При повторе показанный и ожидающий поезда имеют один рейс, но разные id в TrainManager. */
+  shownId = "";
   /** @type {any} текущий элемент табло */
   current = null;
   /** @type {Record<string, any>[]} */
@@ -49,10 +51,12 @@ export class RzdBoard extends Component {
     // что показывать на табло — поезд, который появился на пути (или null, когда ушёл последний)
     this.on(this.engine, "trainSpawned", (/** @type {any} */ e) => {
       if (!e.spec.item || !this.#mine(e)) return;
+      this.shownId = e.id;
       this.#show(e.spec.item);
     });
     this.on(this.engine, "trainRemoved", (/** @type {any} */ e) => {
-      if (!this.#mine(e) || this.shown?.train.id !== e.spec.item?.train.id) return;
+      if (this.shownId !== e.id) return;
+      this.shownId = "";
       if (!this.current) this.#show(null);
     });
   }
@@ -81,8 +85,13 @@ export class RzdBoard extends Component {
       if (row) this.rows = [{ ...row, info: current.train, item: current }];
       if (this.shown?.train.id === current.train.id) this.shown = current;
     } else {
-      const quick = instant || (this.first && !!current);
+      const testing = current?.train.mockType || prev?.train.mockType;
+      const quick = testing || instant || (this.first && !!current);
       if (quick && prev) this.schedule.manager?.remove(this.#id(prev));
+      // Во время replay предыдущий поезд ещё уезжает, а повтор уже стоит в очереди.
+      if (testing && this.shownId) this.schedule.manager?.remove(this.shownId);
+      if (testing && this.shown) this.#show(null);
+      if (!current && prev?.train.mockType) this.first = true;
       this.rows = current ? [this.#row(current, quick ? "standing" : "now")] : [];
       if (!current && !prev) this.#show(null);
     }
@@ -106,7 +115,7 @@ export class RzdBoard extends Component {
   /** Строка расписания для элемента табло. @param {any} item @param {"standing" | "now"} enter */
   #row(item, enter) {
     const spec = (item.event === "arrival" ? this.props.arrival : this.props.departure) || {};
-    const consist = this.props.force || Train.catalog.typeFor(item.train, this.props.rules);
+    const consist = item.train.mockType || this.props.force || Train.catalog.typeFor(item.train, this.props.rules);
     return {
       id: this.#id(item), number: item.train.number, consist, info: item.train, item,
       track: spec.track || this.props.track, stop: spec.stop, direction: spec.direction ?? -1,

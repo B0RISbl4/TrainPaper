@@ -24,11 +24,12 @@ export default class RandomTraffic extends Script {
   };
   static actions = { "Пустить поезд": "send" };
   count = 0;
+  paused = false;
 
   async start() {
     await this.wait(this.props.first);
     while (true) {
-      if (this.time.scale <= this.props.maxScale) this.send();
+      if (!this.paused && this.time.scale <= this.props.maxScale) this.send();
       const [a, b] = this.props.every;
       await this.wait(a + Math.random() * (b - a));
     }
