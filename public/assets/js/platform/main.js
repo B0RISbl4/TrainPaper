@@ -15,7 +15,6 @@
 import { Engine, loadData } from "../../../engine/index.js";
 import { startApp } from "../lib/app.js";
 import { swapInfo, updateInfo } from "../lib/info.js";
-import { mockBoard } from "../lib/mock-board.js";
 import { noAnimation, onChange, settings } from "../lib/settings.js";
 import { segmented } from "../lib/ui.js";
 import { Train, TrainCatalog } from "../rail/index.js";
@@ -74,7 +73,8 @@ function selectMock(id = "") {
   history.replaceState(null, "", url);
   devMocks?.sync();
   app.ui.refreshExtras();
-  return app.refresh();
+  previewModel();
+  showFlat(state.current, true);
 }
 
 /** Сцена для станции: выбранная вручную или назначенная станции в scenes/index.jsonc, иначе по умолчанию. */
@@ -124,38 +124,25 @@ function applyPlatform(/** @type {string | number} */ stationId, smooth = false)
   else change();
 }
 
-/** На остановочном пункте нет табло РЖД. Временно заменяем расписание из файла сцены. */
-function previewLocalSchedule(/** @type {any} */ item) {
-  const schedule = /** @type {any} */ (engine.scene.findComponent("Schedule"));
+/** Подмена модели на основном пути не затрагивает табло и расписание. */
+function previewModel() {
+  const manager = /** @type {any} */ (engine.scene.findComponent("TrainManager"));
   const stop = /** @type {any} */ (engine.scene.findComponent("StopPoint"));
-  if (!schedule?.manager || schedule.source || schedule.props.src || !stop?.track) return;
-  const train = item?.train;
-  const id = train?.mockType ? train.id : null;
-  if (id && schedule.rows[0]?.id === id) return;
-  for (const { entry } of schedule.entries()) {
-    if (entry) schedule.manager.remove(entry.id);
-  }
-  schedule.setRows(id ? [{
-    id, consist: train.mockType, number: train.number, info: train, item,
-    track: stop.track.gameObject.name, stop: stop.name, direction: -1, enter: "standing", depart: null,
-  }] : schedule.props.rows);
+  if (stop?.track) manager?.previewModel(stop, mockId);
 }
 
-/** Данные табло → сцена: источники расписания 3D-сцены (поезд подходит, стоит, уходит) или поезд плоской сцены. */
-function feed(/** @type {any} */ current, first = false) {
-  const testing = !!current?.train.mockType;
-  const switching = testing || !!state.current?.train.mockType;
-  const quick = first || instant() || switching;
-  const live = sources();
-  if (switching) {
-    for (const script of /** @type {any[]} */ (engine.scene.components("rail/random-traffic"))) script.paused = testing;
-    if (!live.length) previewLocalSchedule(current);
-  }
-  for (const s of live) s.setBoard(current, { instant: quick });
+function showFlat(/** @type {any} */ current, quick = false) {
   for (const t of flatTrains()) {
-    const type = current?.train.mockType || params.get("train") || catalog.typeFor(current?.train);
+    const type = mockId || params.get("train") || catalog.typeFor(current?.train);
     t.show(current, { instant: quick, sprites: catalog.types[type]?.sprites });
   }
+}
+
+/** Данные табло → сцена: источники расписания 3D-сцены или поезд плоской сцены. */
+function feed(/** @type {any} */ current, first = false) {
+  const quick = first || instant();
+  for (const s of sources()) s.setBoard(current, { instant: quick });
+  showFlat(current, quick);
 }
 
 /** Панель с поездом (вид «Вагон»): показывает поезд, который сейчас на экране. */
@@ -180,7 +167,8 @@ function loadScene(/** @type {any} */ entry) {
     applyPlatform(state.info?.id ?? settings().station);
     $("board").style.display = boards().length ? "" : "none";
     // новая сцена: поезд с табло уже стоит у платформы
-    if (state.current !== undefined) feed(state.current, true);
+    if (mockId) previewModel();
+    if (state.current !== undefined || mockId) feed(state.current ?? null, true);
     refreshInfo();
     app?.ui.refreshExtras();
   };
@@ -200,7 +188,6 @@ engine.on("environment", (/** @type {any} */ e) => $("poster").style.setProperty
 
 app = startApp({
   name: "platform",
-  mockBoard: (info, filter) => mockId ? mockBoard(catalog, mockId, info, filter) : null,
   uiExtras: [
     {
       title: "Тестовый поезд", ...mockPicker,
@@ -232,8 +219,8 @@ app = startApp({
     state.list = list;
     if (stationChanged) { loadScene(wanted(info.id)); applyPlatform(info.id, true); }
     // первый настоящий поезд уже стоит у платформы — это помнит сам RzdBoard
-    feed(current);
     state.current = current;
+    feed(current);
     for (const b of boards()) b.refresh(Date.now(), list, info);
     refreshInfo();
   },

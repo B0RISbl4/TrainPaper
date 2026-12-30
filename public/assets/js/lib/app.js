@@ -45,7 +45,6 @@ function cachedMarks(nowMs, lat, lon, offset) {
  *                                        moment — показанный момент (мс), с учётом предпросмотра
  *   env(env, sky, info)                — освещение сцены (перекраска материалов, тени), не чаще ~15 раз в секунду
  *   train(current, list, board, info)  — сменился поезд у платформы (или табло обновилось)
- *   mockBoard(info, filter)            — тестовое табло вместо запроса к серверу или null
  *   tick(now, current, list, info)     — раз в секунду: обратный отсчёт, часы
  *   uiExtras                           — необязательно: дополнительные группы панели настроек (см. ui.js)
  *   views                              — необязательно: группа «Вид» переключает вид на месте { key, options } (см. ui.js)
@@ -82,16 +81,6 @@ export function startApp(view) {
   async function refresh(stationChanged = false) {
     clearTimeout(pollTimer);
     const id = ++loadId;
-    // Уже начатый запрос РЖД устарел. До выхода из теста не запускаем и периодический опрос.
-    const mock = view.mockBoard?.(info, settings().filter);
-    if (mock || board?.mockName) {
-      board = mock;
-      info.demo = info.stale = false;
-      ui.setFlag(mock ? "тест" : "");
-      ui.setStatus(mock ? `Тестовый поезд «${mock.mockName}». Обновление табло РЖД приостановлено.` : "");
-      pick(true, stationChanged);
-      if (mock) return;
-    }
     try {
       const data = await source.load(info.id, { suburban: settings().suburban });
       if (id !== loadId) return;
@@ -126,8 +115,6 @@ export function startApp(view) {
     const trains = board?.trains || [];
     const filter = settings().filter;
     const current = pickCurrent(trains, now, filter);
-    // Сменился фильтр или истекло время рейса. Продлеваем тест без смены состава.
-    if (board?.mockName && !current && !boardUpdated) return refresh(stationChanged);
     const list = upcoming(trains, now, filter);
     const key = current ? current.train.id : null;
     if (key !== currentKey || phase !== current?.phase || boardUpdated) {
@@ -273,10 +260,7 @@ export function startApp(view) {
     ui.syncSettings();
     if ("station" in patch && patch.station !== info.id) return applyStation(s.station);
     if ("suburban" in patch) return refresh();
-    if ("filter" in patch) {
-      if (board?.mockName) refresh();
-      else pick(true);
-    }
+    if ("filter" in patch) pick(true);
     if (("tod" in patch || "time" in patch) && clock) {
       // ползунок — без плавного перехода: небо идёт за ним сразу
       applyClockMode("time" in patch);
@@ -298,7 +282,7 @@ export function startApp(view) {
     applyClockMode(true);
     frameClock(true);
     setInterval(() => frameClock(), 250);
-    return { info, ui, refresh, refreshSky: () => frameClock(true) };
+    return { info, ui, refreshSky: () => frameClock(true) };
   }
   addEventListener("resize", () => frameSky(true));
   frameSky(true);
