@@ -105,8 +105,9 @@
     "trains/coach-double": "examples/trains/coach-double.js",
     "trains/loco-ep": "examples/trains/loco-ep.js",
     "trains/loco-freight": "examples/trains/loco-freight.js",
-    "trains/emu-head": "examples/trains/emu-head.js",
-    "trains/emu-middle": "examples/trains/emu-middle.js",
+    // "trains/emu-head": "examples/trains/emu-head.js",
+    // "trains/emu-head": "et2m_trainpaper.glb",
+    // "trains/emu-middle": "examples/trains/emu-middle.js",
     "trains/boxcar": "examples/trains/boxcar.js",
     "trains/tank": "examples/trains/tank.js",
     "trains/gondola": "examples/trains/gondola.js",
@@ -114,9 +115,43 @@
 
     // ---- своя модель из Blender вместо примитива ----
     // "trains/coach-fpk": "my/coach-fpk.glb"
+    "trains/emu-middle": "ed4m_roga_fropTPF2_trainpaper.glb",
+    "trains/emu-head": "ed4m_fropTPF2_trainpaper.glb",
+    "trains/freight/vl10": "trains/TPF2/freight/vl10_947_TPF2.glb",
+    "trains/freight/vl10u": "trains/TPF2/freight/vl10u_500_rzd_TPF2.glb",
+    "trains/freight/poluvagon1": "trains/TPF2/freight/poluvagon1.glb",
+    "trains/freight/poluvagon2": "trains/TPF2/freight/poluvagon2.glb",
+    "trains/freight/poluvagon3": "trains/TPF2/freight/poluvagon3.glb",
+    "trains/freight/kritiy1": "trains/TPF2/freight/kritiy1.glb",
+    "trains/freight/kritiy2": "trains/TPF2/freight/kritiy2.glb",
+    "trains/freight/kritiy3": "trains/TPF2/freight/kritiy3.glb",
+    "trains/freight/cistern1": "trains/TPF2/freight/cistern1.glb",
+    "trains/freight/cistern2": "trains/TPF2/freight/cistern2.glb",
+    "trains/freight/cistern3": "trains/TPF2/freight/cistern3.glb",
+    "trains/freight/hopper1": "trains/TPF2/freight/hopper1.glb",
+    "trains/suburban/lastochka-golova": "trains/TPF2/suburban/lastockta_es2g_RZD_front.glb",
+    "trains/suburban/lastochka-motor": "trains/TPF2/suburban/lastockta_es2g_RZD_motor.glb",
+    "trains/suburban/lastochka-wagon": "trains/TPF2/suburban/lastockta_es2g_RZD_wagon.glb"
   },
 
   "models": {
+    "trains/emu-middle" : { "meta": { "length": 21.3, "gap": 0.8 } },
+    "trains/emu-head" : { "meta": { "length": 21.8, "gap": 0.4, "cab": true } },
+    "trains/freight/vl10" : { "meta": { "length": 39.6, "gap": 0.4 } },
+    "trains/freight/vl10u" : { "meta": { "length": 39.6, "gap": 0.4 } },
+    "trains/freight/poluvagon1" : { "meta": { "length": 13.2, "gap": 0.8 } },
+    "trains/freight/poluvagon2" : { "meta": { "length": 13.2, "gap": 0.8 } },
+    "trains/freight/poluvagon3" : { "meta": { "length": 12.8, "gap": 1.0 } },
+    "trains/freight/kritiy1" : { "meta": { "length": 18.5, "gap": 0.6 } },
+    "trains/freight/kritiy2" : { "meta": { "length": 17.4, "gap": 0.6 } },
+    "trains/freight/kritiy3" : { "meta": { "length": 17.4, "gap": 0.6 } },
+    "trains/freight/cistern1" : { "meta": { "length": 11.1, "gap": 0.8 } },
+    "trains/freight/cistern2" : { "meta": { "length": 11.1, "gap": 0.8 } },
+    "trains/freight/cistern3" : { "meta": { "length": 11.5, "gap": 0.8 } },
+    "trains/freight/hopper1" : { "meta": { "length": 13.4, "gap": 1.0 } },
+    "trains/suburban/lastochka-golova" : { "meta": { "length": 25.3, "gap": 0.3, "cab": true } },
+    "trains/suburban/lastochka-motor" : { "meta": { "length": 24.0, "gap": 0.6 } },
+    "trains/suburban/lastochka-wagon" : { "meta": { "length": 24.0, "gap": 0.6 } }
     // Пример для glTF: длина вагона и прочие данные, которые нужны логике поезда
     // "my/coach-fpk.glb": { "meta": { "length": 25.5, "gap": 0.64, "gangway": { "half": 0.75, "y": [1.2, 3.85] } } }
   }

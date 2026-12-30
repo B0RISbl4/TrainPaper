@@ -5,7 +5,7 @@
   top: 5vh;
   left: 3.6vw;
   width: min(41vw, 52vh, 590px);
-  color: #fff3da;
+  color: #ffffff;
   font-size: clamp(13px, min(1.62vw, 2.2vh), 26px);
   text-shadow: 0 1px 5px #07102859;
   transition: opacity .65s ease;
@@ -27,7 +27,7 @@
   font-weight: 700;
   letter-spacing: -.025em;
   line-height: 1;
-  transform: skewX(-8deg);
+  /* transform: skewX(-8deg); */
   transform-origin: left bottom;
 }
 #category {

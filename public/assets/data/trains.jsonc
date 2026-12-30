@@ -46,9 +46,24 @@
     "freight": {
       "name": "Грузовой",
       "consist": [
-        "trains/loco-freight", "trains/loco-freight:flip",
-        { "random": ["trains/boxcar", "trains/tank", "trains/gondola"], "count": [18, 32], "groups": 0.22 }
+        { "random": ["trains/freight/vl10", "trains/freight/vl10u"], "count": [1, 1] },
+        { "random": [
+          "trains/freight/poluvagon1", 
+          "trains/freight/poluvagon2", 
+          "trains/freight/poluvagon3", 
+          "trains/freight/kritiy1", 
+          "trains/freight/kritiy2", 
+          "trains/freight/kritiy3", 
+          "trains/freight/cistern1",
+          "trains/freight/cistern2",
+          "trains/freight/cistern3",
+          "trains/freight/hopper1"
+          ], "count": [50, 70], "groups": 0.22 }
       ]
+    },
+    "emu-es2g": {
+      "name": "Ласточка",
+      "consist": ["trains/suburban/lastochka-golova", "trains/suburban/lastochka-motor", "trains/suburban/lastochka-wagon", "trains/suburban/lastochka-motor:flip", "trains/suburban/lastochka-golova:flip"]
     }
   },
 
@@ -58,6 +73,7 @@
     // Художественная привязка серий по номеру, точные рейсы можно указать выше.
     { "number": "^67[0-9]{2}([^0-9]|$)", "use": "emu-ep2d" },
     { "number": "^6[0-9]{3}([^0-9]|$)", "use": "emu-fast" },
+    { "number": "^7(?:00[1-9]|0[1-9]\\d|[1-4]\\d\\d|5[0-8]\\d|59[0-8])(?:\\D|$)", "use": "emu-es2g" }, // 7001–7598 - пригородные Ласточки
     { "number": "^7[0-9]{3}([^0-9]|$)", "type": "^suburban$", "use": "emu-ep2d" },
     // 7xx — скоростные дневные, 8xx — скоростные пригородные
     { "number": "^[78]\\d\\d(?:\\D|$)", "use": "emu-fast" },

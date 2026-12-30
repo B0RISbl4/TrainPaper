@@ -1,7 +1,7 @@
 :root {
   --rzd-red: #e21a1a;
-  --ink: #f4efe6;
-  --ink-dim: rgba(244, 239, 230, .72);
+  --ink: #ffffff;
+  --ink-dim: rgba(205, 205, 205, 0.72);
   --panel: rgba(16, 20, 30, .86);
   --panel-line: rgba(255, 255, 255, .12);
   --font: "RussianRail", "Segoe UI", "Roboto", sans-serif;
