@@ -17,6 +17,7 @@ import { startApp } from "../lib/app.js";
 import { swapInfo, updateInfo } from "../lib/info.js";
 import { mockBoard } from "../lib/mock-board.js";
 import { noAnimation, onChange, settings } from "../lib/settings.js";
+import { segmented } from "../lib/ui.js";
 import { Train, TrainCatalog } from "../rail/index.js";
 import "./components/index.js";
 import { realWeather } from "../lib/weather.js";
@@ -55,6 +56,12 @@ if (mockId && !Object.hasOwn(catalog.types, mockId)) {
   console.warn(`Неизвестный состав «${mockId}». Доступны: ${Object.keys(catalog.types).join(", ")}`);
   mockId = "";
 }
+const mockPicker = {
+  key: "mock",
+  options: () => [["", "По расписанию"], ...Object.entries(catalog.types).map(([id, t]) => [id, t.name || id])],
+  value: () => mockId, select: selectMock,
+};
+const devMocks = params.has("dev") ? segmented(mockPicker.key, mockPicker.options, mockPicker) : null;
 /** @type {any} */ (window).trainpaper = { engine, state, catalog, mock: selectMock };
 
 /** Выбор хранится только в адресе этой вкладки. Пустое значение возвращает обычное табло. */
@@ -65,6 +72,7 @@ function selectMock(id = "") {
   if (mockId) url.searchParams.set("mock", mockId);
   else url.searchParams.delete("mock");
   history.replaceState(null, "", url);
+  devMocks?.sync();
   app.ui.refreshExtras();
   return app.refresh();
 }
@@ -195,10 +203,8 @@ app = startApp({
   mockBoard: (info, filter) => mockId ? mockBoard(catalog, mockId, info, filter) : null,
   uiExtras: [
     {
-      title: "Тестовый поезд", key: "mock",
+      title: "Тестовый поезд", ...mockPicker,
       visible: () => params.has("dev") || params.has("mock") || !!mockId,
-      options: () => [["", "По расписанию"], ...Object.entries(catalog.types).map(([id, t]) => [id, t.name || id])],
-      value: () => mockId, select: selectMock,
     },
     { title: "Погода", key: "weather", options: () => [["auto", "Авто"], ...engine.weather.presets] },
     // тип платформы — у вида «Вагон»: по станции или выбранный вручную
@@ -259,8 +265,9 @@ engine.on("contextRestored", () => location.reload());
 
 // консоль разработчика: trainpaper.engine.cameras.use("Общий"), trainpaper.engine.weather.set("snow"),
 // trainpaper.engine.time.scale = 60
-if (params.has("dev")) {
+if (devMocks) {
   import("../../../engine/dev/inspector.js").then(m => m.startInspector(engine, {
+    sections: { "Моки поездов": devMocks.box },
     actions: {
       "Смена поезда": () => sources().forEach(s => s.replay()),
       "Транзит": () => {
